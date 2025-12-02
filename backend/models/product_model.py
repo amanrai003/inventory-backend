@@ -1,5 +1,5 @@
 # backend/models/product_model.py
-from db import db_connect as db
+from db import get_db
 
 class Product:
     """Product model for inventory management system."""
@@ -7,7 +7,8 @@ class Product:
     @staticmethod
     def create_table():
         """Create the products table if it doesn't exist."""
-        cursor = db.cursor()
+        conn = get_db()
+        cursor = conn.cursor()
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS products (
                 id INT AUTO_INCREMENT PRIMARY KEY,
@@ -20,26 +21,28 @@ class Product:
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             ) ENGINE=InnoDB;
         """)
-        db.commit()
+        conn.commit()
         cursor.close()
         print("✅ Products table ready.")
 
     @staticmethod
     def add_product(name, sku, category, quantity, unit_price, supplier_id=None):
         """Insert a new product into the database."""
-        cursor = db.cursor()
+        conn = get_db()
+        cursor = conn.cursor()
         cursor.execute("""
             INSERT INTO products (name, sku, category, quantity, unit_price, supplier_id)
             VALUES (%s, %s, %s, %s, %s, %s)
         """, (name, sku, category, quantity, unit_price, supplier_id))
-        db.commit()
+        conn.commit()
         cursor.close()
         print("✅ Product added successfully!")
 
     @staticmethod
     def get_all_products():
         """Fetch all products as raw tuples."""
-        cursor = db.cursor()
+        conn = get_db()
+        cursor = conn.cursor()
         cursor.execute("SELECT * FROM products")
         products = cursor.fetchall()
         cursor.close()
@@ -48,7 +51,8 @@ class Product:
     @staticmethod
     def get_all_products_dict():
         """Fetch all products as list of dicts (AI-friendly)."""
-        cursor = db.cursor()
+        conn = get_db()
+        cursor = conn.cursor()
         cursor.execute("SELECT * FROM products")
         products = cursor.fetchall()
         cursor.close()
@@ -70,7 +74,8 @@ class Product:
     @staticmethod
     def get_product_by_id(product_id):
         """Fetch a single product by its ID."""
-        cursor = db.cursor()
+        conn = get_db()
+        cursor = conn.cursor()
         cursor.execute("SELECT * FROM products WHERE id = %s", (product_id,))
         product = cursor.fetchone()
         cursor.close()
@@ -79,7 +84,7 @@ class Product:
     @staticmethod
     def get_stock(product_id):
         """Return stock (quantity) of a product."""
-        cursor = db.cursor()
+        cursor = get_db().cursor()
         cursor.execute("SELECT quantity FROM products WHERE id = %s", (product_id,))
         result = cursor.fetchone()
         cursor.close()
@@ -89,7 +94,10 @@ class Product:
     @staticmethod
     def update_product(product_id, name=None, sku=None, category=None, quantity=None, unit_price=None, supplier_id=None):
         """Update an existing product."""
-        cursor = db.cursor()
+        
+        conn = get_db()                # ✅ first get connection
+        cursor = conn.cursor()         # ✅ then get cursor
+        
         updates = []
         values = []
 
@@ -120,15 +128,18 @@ class Product:
         values.append(product_id)
 
         cursor.execute(query, tuple(values))
-        db.commit()
+        conn.commit()                  # ✅ now conn works fine
         cursor.close()
+
         print("✅ Product updated successfully!")
+
 
     @staticmethod
     def delete_product(product_id):
         """Delete a product by ID."""
-        cursor = db.cursor()
+        conn = get_db()
+        cursor = conn.cursor()
         cursor.execute("DELETE FROM products WHERE id = %s", (product_id,))
-        db.commit()
+        conn.commit()
         cursor.close()
         print("🗑️ Product deleted successfully!")

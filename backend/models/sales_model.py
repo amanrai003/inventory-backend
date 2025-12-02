@@ -1,5 +1,5 @@
 # backend/models/sales_model.py
-from db import db_connect as db
+from db import get_db
 import traceback
 
 class SalesModel:
@@ -12,7 +12,8 @@ class SalesModel:
         Safe to run multiple times.
         """
         try:
-            cursor = db.cursor()
+            conn = get_db()
+            cursor = conn.cursor()
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS sales_history (
                     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -40,13 +41,13 @@ class SalesModel:
                     FOREIGN KEY (product_id) REFERENCES products(id)
                     ON DELETE CASCADE;
                 """)
-                db.commit()
+                conn.commit()
 
             cursor.close()
             print("✅ sales_history table checked/created.")
 
         except Exception as e:
-            db.rollback()
+            conn.rollback()
             print("❌ Error creating sales_history table:", e)
             traceback.print_exc()
             try: cursor.close()
@@ -56,16 +57,17 @@ class SalesModel:
     def add_sale(product_id, qty, sale_date):
         """Record a sale."""
         try:
-            cursor = db.cursor()
+            conn = get_db()
+            cursor = conn.cursor()
             cursor.execute("""
                 INSERT INTO sales_history (product_id, qty, sale_date)
                 VALUES (%s, %s, %s)
             """, (product_id, qty, sale_date))
-            db.commit()
+            conn.commit()
             cursor.close()
             return True
         except Exception as e:
-            db.rollback()
+            conn.rollback()
             print("❌ Error recording sale:", e)
             traceback.print_exc()
             try: cursor.close()
@@ -76,7 +78,8 @@ class SalesModel:
     def get_sales_history(product_id, days=None):
         """Get sales history for a product. Optionally filter by last N days."""
         try:
-            cursor = db.cursor()
+            conn = get_db()
+            cursor = conn.cursor()
             if days:
                 cursor.execute("""
                     SELECT sale_date, qty FROM sales_history
@@ -103,7 +106,8 @@ class SalesModel:
     def get_total_sales(product_id):
         """Get total quantity sold for a product."""
         try:
-            cursor = db.cursor()
+            conn = get_db()
+            cursor = conn.cursor()
             cursor.execute("""
                 SELECT SUM(qty) FROM sales_history
                 WHERE product_id = %s
@@ -122,7 +126,8 @@ class SalesModel:
     def get_top_selling_products(limit=5):
         """Get top-selling products by total quantity sold."""
         try:
-            cursor = db.cursor()
+            conn = get_db()
+            cursor = conn.cursor()
             cursor.execute("""
                 SELECT p.id, p.name, SUM(s.qty) as total_sold
                 FROM sales_history s
@@ -145,7 +150,8 @@ class SalesModel:
     def get_category_wise_sales():
         """Get total sales grouped by product category."""
         try:
-            cursor = db.cursor()
+            conn = get_db()
+            cursor = conn.cursor()
             cursor.execute("""
                 SELECT p.category, SUM(s.qty) as total_qty
                 FROM sales_history s

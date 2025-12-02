@@ -1,3 +1,5 @@
 flask
 pymysql
 werkzeug
+flask-jwt-extended
+python-dotenv
